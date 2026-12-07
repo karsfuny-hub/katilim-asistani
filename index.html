@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kişisel Katılım Fonu & Bütçe Asistanı</title>
+    <style>
+        :root { --primary: #005eb8; --bg: #f4f7fa; --card: #ffffff; --text: #1e293b; --green: #10b981; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; display: grid; gap: 20px; }
+        .header { background: var(--primary); color: white; padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .card { background: var(--card); padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+        input, select, button { width: 100%; padding: 10px; margin-top: 8px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        button { background: var(--primary); color: white; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; }
+        button:hover { opacity: 0.9; }
+        .result-box { background: #ecfdf5; border-left: 4px solid var(--green); padding: 15px; margin-top: 15px; border-radius: 6px; }
+        .alert-banner { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 6px; margin-bottom: 10px; font-weight: 500; }
+        .chat-box { height: 280px; overflow-y: auto; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; background: #f8fafc; margin-bottom: 10px; }
+        .msg-user { background: var(--primary); color: white; padding: 8px 12px; border-radius: 12px 12px 0 12px; margin: 8px 0 8px auto; max-width: 80%; }
+        .msg-ai { background: #e2e8f0; color: var(--text); padding: 8px 12px; border-radius: 12px 12px 12px 0; margin: 8px auto 8px 0; max-width: 80%; white-space: pre-line; }
+        .checklist label { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; }
+        .checklist input { width: auto; margin: 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h2 style="margin:0;">Katılım Fonu & Bütçe Asistanım</h2>
+            <small>Yapı Kredi (PKT) • Faizsiz • Sıfır Kaldıraç Güvenli Strateji</small>
+        </div>
+        <div id="todayDate" style="font-weight:bold;"></div>
+    </div>
+
+    <div id="smartAlert"></div>
+
+    <div class="grid-2">
+        <!-- Hesaplayıcı Modülü -->
+        <div class="card">
+            <h3>📊 PKT Günlük & Dönemsel Getiri Hesapla</h3>
+            <label>Yatırılacak Tutar (TL):</label>
+            <input type="number" id="amount" value="11000">
+            <label>Kalacağı Gün Sayısı:</label>
+            <input type="number" id="days" value="15">
+            <label>Günlük Ortalama Brüt Oran (%):</label>
+            <input type="number" id="dailyRate" value="0.10" step="0.01">
+            <button onclick="calculateReturn()">Net Kazancı Hesapla</button>
+            <div class="result-box" id="calcResult"></div>
+        </div>
+
+        <!-- Aylık Kontrol Listesi -->
+        <div class="card">
+            <h3>📅 Aylık Rutin Kontrol Listem (70.000 TL Maaş)</h3>
+            <div class="checklist">
+                <label><input type="checkbox"> <b>Ayın 15'i (09:00-13:30):</b> 11.000 TL ödeme parasını PKT fonuna yatır.</label>
+                <label><input type="checkbox"> <b>Ayın 15'i (09:00-13:30):</b> Kendi birikim tutarımı PKT fonuna ekle.</label>
+                <label><input type="checkbox"> <b>Ayın 30'u (09:00-13:30):</b> Sadece 11.000 TL'lik fon satışı ver (Hafta sonuysa Cuma yap!).</label>
+                <label><input type="checkbox"> <b>Ayın 30'u Öğleden Sonra:</b> Diğer bankaya 11.000 TL transferi tamamla.</label>
+                <label><input type="checkbox"> <b>Kural:</b> Kalan kâr payına ve birikime dokunma, bileşik büyümeye bırak.</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yapay Zeka Asistan Modülü -->
+    <div class="card">
+        <h3>🤖 Kişisel Finans Yapay Zeka Danışmanım</h3>
+        <input type="password" id="apiKey" placeholder="Google AI Studio (Gemini) API Anahtarını buraya yapıştır (Tarayıcıda güvenle saklanır)">
+        <div class="chat-box" id="chatBox">
+            <div class="msg-ai">Merhaba! Senin finansal kurallarına göre programlandım: Yapı Kredi maaş müşterisisin (70.000 TL), sadece faizsiz katılım fonları (PKT, KLU, GOL) kullanıyorsun ve ana paranı riske atmıyorsun. Bugün nasıl yardımcı olabilirim?</div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <input type="text" id="userPrompt" placeholder="Örn: Ayın 15'inde 18.000 TL artırdım, nasıl bölmeliyim?" onkeypress="if(event.key==='Enter') askAI()">
+            <button style="width:140px;" onclick="askAI()">Sor</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SYSTEM_PROMPT = `Sen kullanıcının özel finansal asistanısın. Kullanıcı kuralları:
+    1. Aylık maaşı 70.000 TL, Yapı Kredi Mobil kullanıyor ve ayın 15'inde maaş alıyor.
+    2. Her ayın 30'unda başka bankaya 11.000 TL ödemesi var; bu tutarı ayın 15-30 arası Yapı Kredi PKT (Para Piyasası Katılım Serbest Fon) içinde değerlendirip 30'unda 13:30'dan önce bozduruyor.
+    3. Kesinlikle faizsiz (katılım) hassasiyeti var. Faizli mevduat, kaldıraçlı işlem veya yüksek riskli tek hisse önerme.
+    4. Geçmişte kötü tecrübeleri olduğu için önce acil durum fonunu düşük riskli para piyasası katılım fonlarında (PKT, KLU, GPN) kurmasını, sonra altın katılım (GOL, KZL) eklemesini destekle.
+    5. İşlem saatlerinin 09:00-13:30 olduğunu ve stopajın kâr üzerinden %17,5 olduğunu unutma. Kısa, net ve motive edici Türkçe yanıtlar ver.`;
+
+    function init() {
+        const now = new Date();
+        document.getElementById('todayDate').innerText = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+        const day = now.getDate();
+        const alertDiv = document.getElementById('smartAlert');
+        if (day >= 14 && day <= 16) {
+            alertDiv.innerHTML = `<div class="alert-banner">🔔 <b>MAAŞ DÖNEMİ HATIRLATMASI:</b> Ayın 15'i! Saat 13:30'dan önce 11.000 TL ödeme paranı ve birikim tutarını PKT fonuna yatırmayı unutma.</div>`;
+        } else if (day >= 28 || day <= 30) {
+            alertDiv.innerHTML = `<div class="alert-banner">⚠️ <b>ÖDEME GÜNÜ YAKLAŞTI:</b> Ayın 30'u! Diğer bankaya gidecek 11.000 TL için iş günü saat 13:30'dan önce satış emri vermelisin.</div>`;
+        } else {
+            alertDiv.innerHTML = `<div class="alert-banner">✅ <b>SİSTEM AKTİF:</b> Paranın günlük kâr payı üretmeye devam ettiği sakin dönemdesin. Panik yapma, plana sadık kal.</div>`;
+        }
+        const savedKey = localStorage.getItem('gemini_api_key');
+        if (savedKey) document.getElementById('apiKey').value = savedKey;
+        calculateReturn();
+    }
+
+    function calculateReturn() {
+        const P = parseFloat(document.getElementById('amount').value) || 0;
+        const d = parseInt(document.getElementById('days').value) || 0;
+        const r = (parseFloat(document.getElementById('dailyRate').value) || 0) / 100;
+        const grossTotal = P * Math.pow((1 + r), d);
+        const grossProfit = grossTotal - P;
+        const tax = grossProfit * 0.175;
+        const netProfit = grossProfit - tax;
+        const netTotal = P + netProfit;
+
+        document.getElementById('calcResult').innerHTML = `
+            <b>Brüt Kâr Payı:</b> ${grossProfit.toFixed(2)} TL<br>
+            <b>Stopaj Vergisi (%17,5):</b> -${tax.toFixed(2)} TL<br>
+            <b style="color:#059669; font-size:17px;">Net Kazanç: +${netProfit.toFixed(2)} TL</b><br>
+            <b>Dönem Sonu Toplam:</b> ${netTotal.toFixed(2)} TL
+        `;
+    }
+
+    async function askAI() {
+        const key = document.getElementById('apiKey').value.trim();
+        const promptInput = document.getElementById('userPrompt');
+        const userText = promptInput.value.trim();
+        if (!userText) return;
+        if (!key) { alert("Lütfen önce üstteki kutuya Google AI Studio API anahtarını yapıştır."); return; }
+
+        localStorage.setItem('gemini_api_key', key);
+        const chatBox = document.getElementById('chatBox');
+        chatBox.innerHTML += `<div class="msg-user">${userText}</div>`;
+        promptInput.value = '';
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        const loadingId = 'load_' + Date.now();
+        chatBox.innerHTML += `<div class="msg-ai" id="${loadingId}">Hesaplanıyor...</div>`;
+
+        try {
+            const response = await fetch(`https://googleapis.com{key}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: SYSTEM_PROMPT + "\n\nKullanıcı Sorusu: " + userText }] }]
+                })
+            });
+            const data = await response.json();
+            const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Bağlantı hatası oluştu, API anahtarını kontrol et.";
+            document.getElementById(loadingId).innerText = reply;
+        } catch (e) {
+            document.getElementById(loadingId).innerText = "Bir hata oluştu: " + e.message;
+        }
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+    init();
+</script>
+</body>
+</html>
