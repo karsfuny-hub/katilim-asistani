@@ -137,3 +137,114 @@
         } else if (day >= 28 && day <= 31) {
             alertDiv.innerHTML = `<div class="alert-banner alert-warn">⚠️ <b>ÖDEME GÜNÜ YAKLAŞTI:</b> Diğer bankaya gidecek 11.000 TL için iş günü saat 13:30'dan önce PKT fon satış emri vermelisin!</div>`;
         } else {
+            alertDiv.innerHTML = <div class="alert-banner alert-info">✅ <b>SİSTEM AKTİF VE GÜVENDE:</b> Paranın günlük kâr payı ürettiği sakin dönemdesin. Panik yapma, sadece birikimini izle.</div>;
+}
+const next15 = getEffectiveWorkday(now.getFullYear(), now.getMonth(), 15);
+const next30 = getEffectiveWorkday(now.getFullYear(), now.getMonth(), 30);
+document.getElementById('nextEventInfo').innerHTML = <b>Bu Ayki Kritik İşlem Tarihlerin:</b><br> • Fon Alış (Maaş): <b>${next15.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}</b> (13:30'dan önce)<br> • Fon Satış (11.000 TL): <b>${next30.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}</b> (13:30'dan önce);
+const savedKey = localStorage.getItem('gemini_api_key');
+if (savedKey) document.getElementById('apiKey').value = savedKey;
+const savedVault = localStorage.getItem('pkt_vault') || '1000';
+document.getElementById('currentSavings').value = savedVault;
+updateGoalUI(parseFloat(savedVault));
+for (let i = 1; i <= 5; i++) {
+document.getElementById('c' + i).checked = localStorage.getItem('chk_' + i) === 'true';
+}
+calculateReturn();
+}
+function saveVault() {
+const val = parseFloat(document.getElementById('currentSavings').value) || 0;
+localStorage.setItem('pkt_vault', val);
+updateGoalUI(val);
+}
+function updateGoalUI(val) {
+const target = 5000000;
+const pct = Math.min((val / target) * 100, 100);
+document.getElementById('goalBar').style.width = Math.max(pct, 1) + '%';
+const dailyEst = (val * 0.0010 * 0.825).toFixed(2);
+document.getElementById('goalText').innerHTML = Mevcut Kasa: <b>${val.toLocaleString('tr-TR')} TL</b> (%${pct.toFixed(3)}) • Tahmini Günlük Net Getiri: <b>+${dailyEst} TL/gün</b>;
+}
+function saveChecks() {
+for (let i = 1; i <= 5; i++) {
+localStorage.setItem('chk_' + i, document.getElementById('c' + i).checked);
+}
+}
+function calculateReturn() {
+const P = parseFloat(document.getElementById('amount').value) || 0;
+const d = parseInt(document.getElementById('days').value) || 0;
+const r = (parseFloat(document.getElementById('dailyRate').value) || 0) / 100;
+const grossProfit = P * Math.pow((1 + r), d) - P;
+const tax = grossProfit * 0.175;
+const netProfit = grossProfit - tax;
+document.getElementById('calcResult').innerHTML = <b>Brüt Kâr Payı:</b> ${grossProfit.toFixed(2)} TL | <b>Stopaj (%17,5):</b> -${tax.toFixed(2)} TL<br> <b style="color:#059669; font-size:16px;">Net Kazanç: +${netProfit.toFixed(2)} TL</b> (Toplam: ${(P + netProfit).toFixed(2)} TL);
+}
+function downloadAlarms() {
+const now = new Date();
+const y = now.getFullYear();
+const m = String(now.getMonth() + 1).padStart(2, '0');
+const icsContent = [
+"BEGIN:VCALENDAR",
+"VERSION:2.0",
+"PRODID:-//Katilim Asistani//TR",
+"BEGIN:VEVENT",
+"SUMMARY:Yapi Kredi PKT Fon Alis (Maas + 11.000 TL)",
+"DESCRIPTION:Saat 13:30 gecmeden 11.000 TL odeme parasini ve kendi birikimini Yapi Kredi PKT fonuna yatir.",
+DTSTART:${y}${m}15T100000,
+DTEND:${y}${m}15T103000,
+"RRULE:FREQ=MONTHLY;BYMONTHDAY=15",
+"BEGIN:VALARM",
+"TRIGGER:-PT15M",
+"ACTION:DISPLAY",
+"DESCRIPTION:PKT Fon Alis Zamani!",
+"END:VALARM",
+"END:VEVENT",
+"BEGIN:VEVENT",
+"SUMMARY:Yapi Kredi PKT Fon Satis (11.000 TL Transfer)",
+"DESCRIPTION:DIKKAT! Saat 13:30 gecmeden 11.000 TL fon satisi ver ve diger bankaya gonder. Hafta sonuna denk geliyorsa Cuma gunu yap!",
+DTSTART:${y}${m}30T100000,
+DTEND:${y}${m}30T103000,
+"RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1",
+"BEGIN:VALARM",
+"TRIGGER:-PT15M",
+"ACTION:DISPLAY",
+"DESCRIPTION:11.000 TL PKT Fon Satis Zamani!",
+"END:VALARM",
+"END:VEVENT",
+"END:VCALENDAR"
+].join("\r\n");
+const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+const link = document.createElement('a');
+link.href = URL.createObjectURL(blob);
+link.download = 'Yatirim_Alarmlarim.ics';
+link.click();
+}
+async function askAI() {
+const key = document.getElementById('apiKey').value.trim();
+const promptInput = document.getElementById('userPrompt');
+const userText = promptInput.value.trim();
+if (!userText) return;
+if (!key) { alert("Lütfen önce Google AI Studio API anahtarını kutuya yapıştır."); return; }
+localStorage.setItem('gemini_api_key', key);
+const chatBox = document.getElementById('chatBox');
+chatBox.innerHTML += <div class="msg-user">${userText}</div>;
+promptInput.value = '';
+chatBox.scrollTop = chatBox.scrollHeight;
+const loadingId = 'load_' + Date.now();
+chatBox.innerHTML += <div class="msg-ai" id="${loadingId}">Hesaplanıyor...</div>;
+try {
+const response = await fetch(https://googleapis.com{key}, {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+contents: [{ parts: [{ text: SYSTEM_PROMPT + "\n\nKullanıcı Mevcut Kasası: " + document.getElementById('currentSavings').value + " TL\nKullanıcı Sorusu: " + userText }] }]
+})
+});
+const data = await response.json();
+const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Bağlantı hatası oluştu, API anahtarını kontrol et.";
+document.getElementById(loadingId).innerText = reply;
+} catch (e) {
+document.getElementById(loadingId).innerText = "Hata: " + e.message;
+}
+chatBox.scrollTop = chatBox.scrollHeight;
+}
+init();
